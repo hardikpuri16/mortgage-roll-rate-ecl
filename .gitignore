@@ -1,0 +1,58 @@
+# Based on research.gitignore (research-paper-writing skill). Read `git status --ignored` before every first push.
+
+# --- secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.pgpass
+.netrc
+
+# --- licensed Freddie Mac data and anything computed from it at row level ---
+# data/raw holds the Freddie Mac zips/txt and their user guide: registration required, not redistributable.
+# Public macro inputs are kept so the pipeline reruns offline (see data/README.md):
+data/raw/*
+!data/raw/fred/
+!data/raw/fed/
+# Freddie Mac's mortgage rate survey (PMMS) is copyrighted: download it yourself (data/README.md)
+data/raw/fred/MORTGAGE30US.csv
+data/interim/
+data/processed/
+*.parquet
+*.feather
+*.pkl
+# lists example Freddie Mac loan identifiers
+reports/phase1/odd_transitions.csv
+# run logs: rebuildable, and duplicate the summaries
+reports/*.log
+
+# --- Python ---
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# --- LaTeX build files (commit the .tex and the final PDF, not these) ---
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# --- editors and OS ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- local work ---
+archive/
+scratch/
+*.tmp

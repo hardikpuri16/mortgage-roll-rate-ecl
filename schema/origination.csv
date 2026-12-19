@@ -1,0 +1,32 @@
+position,attribute,type,max_length,name,na_value,guide_page
+1,Classic FICO®,Numeric,4,classic_fico,9999,4
+2,First Payment Date,Date,6,first_payment_date,,
+3,First Time Homebuyer Indicator,Alpha,1,first_time_homebuyer_indicator,9,4
+4,Maturity Date,Date,6,maturity_date,,
+5,Metropolitan Statistical Area (MSA) Or Metropolitan Division,Numeric,5,metropolitan_statistical_area_or_metropolitan_division,,
+6,Mortgage Insurance Percentage (MI %),Numeric,3,mortgage_insurance_percentage,999,5
+7,Number of Units,Numeric,2,number_of_units,99,5
+8,Occupancy Status,Alpha,1,occupancy_status,9,5
+9,Original Combined Loan-to-Value (CLTV),Numeric,3,original_combined_loan_to_value,999,5
+10,Original Debt-to-Income (DTI) Ratio,Numeric,3,original_debt_to_income_ratio,999,5
+11,Original UPB,Numeric,12,original_upb,,
+12,Original Loan-to-Value (LTV),Numeric,3,original_loan_to_value,999,6
+13,Original Interest Rate,"Numeric - 6,3",6,original_interest_rate,,
+14,Channel,Alpha,1,channel,9,6
+15,Prepayment Penalty Indicator,Alpha,1,prepayment_penalty_indicator,,
+16,Amortization Type,Alpha,5,amortization_type,,
+17,Property State,Alpha,2,property_state,,
+18,Property Type,Alpha,2,property_type,99,7
+19,Postal Code,Alpha,3,postal_code,000,7
+20,Loan Identifier,Alpha Numeric - PYYQnXXXXXXX,12,loan_identifier,,
+21,Loan Purpose,Alpha,1,loan_purpose,9,8
+22,Original Loan Term,Numeric,3,original_loan_term,,
+23,Number of Borrowers,Numeric,2,number_of_borrowers,99,8
+24,Seller Name,Alpha Numeric,60,seller_name,,
+25,Super Conforming Flag,Alpha,1,super_conforming_flag,,
+26,Pre-HARP Loan Sequence Number,Alpha Numeric - PYYQnXXXXXXX,12,pre_harp_loan_sequence_number,,
+27,Special Eligibility Program,Alpha Numeric,1,special_eligibility_program,,
+28,HARP Indicator,Alpha,1,harp_indicator,,
+29,Property Valuation Method,Numeric,1,property_valuation_method,7,9
+30,Interest Only (I/O) Indicator,Alpha,1,interest_only_indicator,,
+31,VantageScore® 4.0,Numeric,4,vantagescore_4_0,9999,9

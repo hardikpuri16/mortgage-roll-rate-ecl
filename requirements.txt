@@ -1,0 +1,11 @@
+# Python 3.12 (uv venv --python 3.12 .venv)
+polars==2.2.0
+pyarrow==26.0.1
+pandas==3.1.2
+numpy==2.5.5
+statsmodels==0.15.0
+matplotlib==3.11.2
+pdfplumber==0.11.11
+pytest==9.2.0
+openpyxl==3.1.5
+scikit-learn==1.10.0
