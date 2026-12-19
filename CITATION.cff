@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "mortgage-roll-rate-ecl: code for Delinquency Has a Memory"
+type: software
+authors:
+  - family-names: "Puri"
+    given-names: "Hardik"
+version: "1.0"
+date-released: "2026-12-19"
+license: MIT
+repository-code: "https://github.com/hardikpuri16/mortgage-roll-rate-ecl"
+preferred-citation:
+  type: report
+  title: "Delinquency Has a Memory: Stress-Testing Mortgage Credit Losses with a Macro-Conditioned Roll-Rate Model"
+  authors:
+    - family-names: "Puri"
+      given-names: "Hardik"
+  year: 2026
+  month: 12
+  notes: "Working paper"
+  url: "https://github.com/hardikpuri16/mortgage-roll-rate-ecl/blob/main/paper/paper.pdf"
