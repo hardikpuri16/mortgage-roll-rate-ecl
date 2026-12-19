@@ -1,0 +1,175 @@
+\documentclass[12pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,graphicx}
+\usepackage[authoryear,round]{natbib}
+\usepackage[colorlinks=true,citecolor=blue,linkcolor=blue,urlcolor=blue]{hyperref}
+\linespread{1.241}% one-and-a-half spacing at 12 pt (what setspace's \onehalfspacing sets)
+
+\makeatletter % section 14.4 pt bold, subsection 12 pt bold, as in the house style
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-3.25ex\@plus -1ex \@minus -.2ex}{1ex \@plus .2ex}{\normalfont\normalsize\bfseries}}
+\renewenvironment{abstract}{\begin{center}\small\bfseries Abstract\end{center}\begin{quote}\small\noindent}{\end{quote}}
+\makeatother
+\newcommand{\tablenote}[1]{\par\vspace{0.5ex}\begin{minipage}{\linewidth}\footnotesize\linespread{1}\selectfont #1\end{minipage}}
+
+\title{\LARGE Delinquency Has a Memory: Stress-Testing Mortgage Credit Losses with a Macro-Conditioned Roll-Rate Model\thanks{%
+Code, figures and every table in this paper are produced by the open repository that accompanies it; the loan-level data must be obtained from Freddie Mac. The analysis code was written with AI assistance (Claude, Anthropic) and reviewed by the author, who made the modelling decisions and is responsible for all errors.}}
+\author{Hardik Puri}
+\date{This version: December 2026}
+
+\begin{document}
+\maketitle\thispagestyle{empty}
+\begin{abstract}
+Banks forecast mortgage losses by rolling loans through delinquency states month by month, usually assuming that a loan's next move depends only on its current state. We test this assumption on 300,000 Freddie Mac loans and 21.3 million loan-months, and reject it: a loan 30 days late for one month returns to current 44\% of the time the next month, against 7\% for one 30 days late for a year or more. We build a multinomial-logit roll-rate model conditioned on state unemployment, house prices, interest rates and delinquency history. It matches crisis-vintage lifetime default within 0.8 percentage points and ranks loans out of time with an AUC of 0.79. Under the Federal Reserve's 2026 severely adverse scenario, lifetime (CECL) losses on a \$2.4 billion book rise from \$4.9 million to \$11.9 million, while 12-month IFRS~9 losses rise far less, because defaults lag serious delinquency by about 14 months.
+\end{abstract}
+\noindent\textbf{Keywords:} mortgage default, roll rates, Markov chains, expected credit loss, stress testing\quad \textbf{JEL:} G21, G28, C25
+\newpage\setcounter{page}{1}
+
+\section{Introduction}
+Since IFRS~9 \citep{ifrs9} and the US current expected credit loss standard, CECL \citep{asu2016}, banks must book loan-loss allowances that look forward over the life of a loan and respond to macroeconomic scenarios. For retail mortgages the workhorse tool is the roll-rate model: each month a loan moves between current, 30, 60 and 90+ days late, prepaid and defaulted, and multiplying monthly transition matrices gives the probability of default at any horizon \citep{grimshaw2011}. The same machinery underlies rating-migration models in corporate credit \citep{jarrow1997}.
+
+The convenience of this machinery rests on the Markov assumption: where a loan goes next depends only on where it is now. It is not obvious that the assumption holds. Delinquency could be a transient liquidity shock that most borrowers cure quickly, in which case the current state carries all the information. Or it could reveal persistent distress, negative equity or a servicer's foreclosure pipeline, in which case a loan that has been late for a year is a different risk from one that has just missed a payment, even though both sit in the same state. Corporate ratings show this kind of momentum \citep{lando2002}, and mortgages that cure often redefault \citep{adelino2013}. Whether the effect is large enough to matter for loss estimates on a mortgage book is an empirical question.
+
+We find that it is large. On the Freddie Mac Single-Family Loan-Level sample, the probability that a loan 30 days late returns to current the next month falls from 44\% after one month in that state to 7\% after a year or more, and the monthly probability that a 90+ day loan reaches default rises from 0.4\% to 4.1\%. A joint Wald test rejects the Markov model for every origin state ($p<0.001$), and adding time in state and a prior-90+ flag to a macro-conditioned logit improves held-out log-loss by 6--8\% over a static transition matrix, against 2--4.5\% for a first version of the model without history, fitted on the crisis vintages only. In the stress test the history terms change where losses sit: loans already 90+ days late, 0.6\% of the balance, carry 70\% of the baseline IFRS~9 allowance.
+
+The data are 50,000 randomly sampled loans from each of six origination years (2005--2008 and 2012--2013), followed monthly to June 2026 \citep{freddie2026}. We condition transitions on state unemployment and house prices and on the 30-year mortgage rate from FRED \citep{fred2026}, and stress them with the Federal Reserve's 2026 supervisory scenarios \citep{fed2026}. Vintage dummies are left out deliberately, so the macro variables and loan characteristics must explain why loans made in 2007 defaulted at twice the rate of loans made in 2008.
+
+They largely do. The model reproduces 18-year cumulative default for each crisis vintage within 0.8 percentage points (Figure~\ref{fig:vintage}), while a static chain predicts the same 5.9\% for every vintage and overstates first-year default two- to eightfold. Out of time, on January 2022 to June 2026, the model beats the static chain on log-loss for every origin state by 3--10\%, ranks loans that will become 90+ days late within a year with an AUC of 0.79, and predicts the aggregate one-year rate at 0.37\% against 0.41\% actual (Table~\ref{tab:validation}). A gradient-boosted benchmark \citep{friedman2001} using the same covariates does no better out of time, so the logit gives up essentially nothing for its interpretability.
+
+Under the severely adverse scenario, in which national unemployment peaks at 10\% and house prices fall 30\%, lifetime expected loss on the December 2025 book rises 2.4-fold, from \$4.9 million to \$11.9 million (0.20\% to 0.49\% of balance). The 12-month IFRS~9 allowance rises only from \$1.8 million to \$2.9 million, and the 12-month default probability barely moves, from 0.12\% to 0.14\%. Stress shows up first as serious delinquency, whose 12-month probability rises from 1.5\% to 2.4\%, and only later as default, because disposition follows the first 90-day delinquency by a median of 14 months.
+
+We are explicit about where the model fails. Validation on 2022--26 exposed two problems that a backtest on crisis vintages could not: the original model prepaid seasoned, out-of-the-money loans at half the actual rate, and it overstated post-crisis default 2.5-fold. We fixed the first by capping loan age at the edge of the training data and adding a turnover floor, and the second by refitting on all vintages through 2019. Two biases remain and offset each other in lifetime losses: the model under-predicts the flow from current to 30 days late by a factor of 1.65 and over-predicts the flow from 90+ days late to default (actual over predicted 0.62).
+
+Our paper relates to three literatures. First, it adds mortgage evidence to work on the stability and memory of credit transitions, which has focused on corporate ratings \citep{nickell2000,lando2002}; unlike that work we measure how much the violation changes a bank's loss allowance. Second, it builds on studies of what triggers mortgage default, which stress negative equity combined with income shocks \citep{deng2000,foote2008,elul2010,campbell2015}. We use the same drivers, current loan-to-value and local unemployment, inside a delinquency-state model rather than a single default hazard, which lets the stress test separate delinquency from disposition. Third, it relates to work on loss severity for high loan-to-value mortgages \citep{qi2009}; we show that mortgage insurance hides the relation between loan-to-value and severity unless it is controlled for. We view the results as a transparent, fully reproducible proof of concept on public data rather than a production model.
+
+\section{Data}
+\subsection{Loans and states}
+The Freddie Mac Single-Family Loan-Level Dataset sample files contain a simple random sample of 50,000 fixed-rate loans for each origination year, with monthly performance records to the June 2026 release \citep{freddie2026}. We use the 2005--2008 vintages, which went through the housing crisis, and the 2012--2013 vintages, which were originated under tighter underwriting and went through COVID and the 2022 rate rise. Table~\ref{tab:sample} describes the sample.
+
+\begin{table}[tbp]\centering
+\caption{Sample by Origination Year}\label{tab:sample}
+\footnotesize\input{tables/T1_sample.tex}
+\tablenote{The table reports the Freddie Mac sample loans by origination year (vintage) and how each loan's record ends by June 2026. Prepaid: paid off or matured. Defaulted: third-party sale, short sale or charge-off, real-estate-owned (REO) acquisition or disposition, or whole-loan sale. Censored: reperforming-loan securitization or repurchase for a defect before any credit event. Active: still reporting at the data cutoff. Loan-months count performance records.}
+\end{table}
+
+Each loan-month is assigned one of six states. Current, 30, 60 and 90+ days late come from the reported delinquency status. Default is the first of a loss-generating disposition (Freddie Mac zero-balance codes 02, 03, 09 and 15) or REO acquisition. We date default at REO acquisition rather than at the later disposition because the borrower can no longer cure; this affects 7,853 of 14,296 defaults. Prepaid is zero-balance code 01. Reperforming-loan securitizations and pre-default defect repurchases are censored. Default and Prepaid are absorbing. A transition is counted only when two records are exactly one month apart.
+
+\subsection{Macroeconomic data and scenarios}
+We match each loan to its state's monthly unemployment rate and the FHFA all-transactions house price index, interpolated from quarterly to monthly in logs, and to the national 30-year mortgage rate. From these we compute each loan's current loan-to-value ratio, which updates the original ratio for scheduled amortization and for house-price changes in its state, and its refinance incentive, the gap between its note rate and the market rate.
+
+For the stress test we use the Federal Reserve's 2026 baseline and severely adverse scenarios (Figure~\ref{fig:scen}). We translate national unemployment and house prices to states by regressing each state's 12-month change on the national change over 1990--2025; the unemployment sensitivity ranges from 0.36 in Nebraska to 1.81 in Nevada, where severely adverse unemployment reaches about 15\%. After the 13-quarter scenario horizon, unemployment reverts linearly over 24 months to the baseline scenario's final value, house-price growth reverts to 3\% a year, and the mortgage rate is held at its last scenario value.
+
+\begin{figure}[tbp]\centering
+\caption{Federal Reserve 2026 Supervisory Scenarios}\label{fig:scen}
+\includegraphics{figures/F1_scenarios.pdf}
+\tablenote{The left panel shows the national unemployment rate and the right panel the national house price index, rebased to 100 at the 2025 Q4 jump-off, under the 2026 baseline and severely adverse scenarios. Quarterly values. Source: \citet{fed2026}.}
+\end{figure}
+
+\section{Model}
+\subsection{A macro-conditioned, semi-Markov roll-rate model}
+For each origin state $o \in \{\text{Current}, 30, 60, 90{+}\}$ we fit a multinomial logit for the state $s_{i,t}$ of loan $i$ in month $t$:
+\begin{equation}\label{eq:mnl}
+\Pr\left(s_{i,t}=d \mid s_{i,t-1}=o,\ x_{i,t-1}, h_{i,t-1}\right)=\frac{\exp\left(x_{i,t-1}'\beta_{od}+h_{i,t-1}'\gamma_{od}\right)}{\sum_{k}\exp\left(x_{i,t-1}'\beta_{ok}+h_{i,t-1}'\gamma_{ok}\right)},
+\end{equation}
+where staying in state $o$ is the reference outcome ($\beta_{oo}=\gamma_{oo}=0$). The covariates $x_{i,t-1}$, measured in the month before the transition, are loan age, current loan-to-value and refinance incentive (each piecewise linear), the level and 12-month change in state unemployment, 12-month house price growth, credit score, debt-to-income ratio, loan purpose and occupancy dummies, and a post-crisis dummy for loans originated after 2008. The history terms $h_{i,t-1}$ are indicators for the number of months the loan has spent in its current delinquency state (2--3, 4--6, 7--12 and 13 or more, against one month) and for whether it has been 90+ days late before. Setting $\gamma=0$ gives the Markov model.
+
+Destinations with fewer than 1,000 events in the fitting sample, such as a direct move from current to default, receive a fixed share from the static transition matrix. We fit on months up to December 2019, holding out 20\% of loans at random for in-time evaluation, and keep January 2022 to June 2026 as an out-of-time window. Current-origin rows are sampled 1 in 4 at random, which is not outcome-based and so leaves the estimates unbiased. Standard errors are clustered by loan.
+
+Two caps keep projections within the range of the fitting data. Loan age enters the model capped at 96 months, the oldest post-crisis loan in the fitting window, and refinance incentive is floored at $-1.5$ percentage points, its 1st percentile. For current loans older than five years, the monthly prepayment probability is floored at 0.81\%, the prepayment rate of seasoned, out-of-the-money current loans in 2015--2019, which stands for home sales that happen whatever the rate incentive. Section~\ref{sec:validation} explains why each was needed.
+
+To project a loan we expand the state space so that the history terms are tracked exactly: current with and without a prior 90+ episode, each delinquency state crossed with months in state (1 to 13 or more) and the prior flag, plus the two absorbing states, 82 states in all. A loan starts from its actual state and history and is rolled forward month by month with the scenario's macro path.
+
+\subsection{Expected credit loss}
+The monthly marginal default probability $\text{PD}_{i,m}$ is the increase in the projected probability that loan $i$ is in Default in month $m$. Loss given default is an OLS model of observed loss severity on piecewise current loan-to-value and mortgage-insurance coverage, fitted on 12,464 dispositions from the 2005--2008 vintages and evaluated each month at the projected loan-to-value, so falling house prices raise it. Exposure at default is the scheduled amortizing balance. Expected credit loss is
+\begin{equation}\label{eq:ecl}
+\text{ECL}_i=\sum_{m=1}^{M_i}\text{PD}_{i,m}\,\text{LGD}_{i,m}\,\text{EAD}_{i,m}\,(1+r_i/12)^{-m},
+\end{equation}
+where $r_i$ is the loan's note rate. Under IFRS~9, current loans (Stage~1) use $M_i=12$ and delinquent loans (Stage~2 for 30--60 days, Stage~3 for 90+) use the remaining term. CECL uses the remaining term for every loan and no discounting. We also report default probabilities with default defined as the first 90+ day delinquency, the regulatory definition. Finally, because the model under-predicts 2006--07 lifetime default by a factor of 1.079, we report the severely adverse results with and without a post-model overlay that scales default probabilities by this ratio.
+
+\section{Delinquency has a memory}\label{sec:markov}
+The probability of leaving a delinquency state depends strongly on how long the loan has been in it (Figure~\ref{fig:duration}). Among loans 30 days late, 44\% return to current the next month if they have just arrived, but only 7\% if they have been 30 days late for 13 months or more. These long-lived 30-day loans are typically borrowers who make one payment a month while staying one payment behind. Cures from 60 days late fall from 13\% to 2\%. From 90+ days late the pattern reverses: the monthly default rate rises from 0.4\% in the first month to about 4\% after seven months, as loans move through the foreclosure pipeline.
+
+\begin{figure}[tbp]\centering
+\caption{Next-Month Transition Rates by Months Already Spent in the State}\label{fig:duration}
+\includegraphics{figures/F2_duration.pdf}
+\tablenote{The figure shows the share of loans in each delinquency state that move to the named destination the next month, by the number of consecutive months the loan has already spent in that state. Fitting window, all six vintages, months to December 2019. A gap in reporting starts a new spell.}
+\end{figure}
+
+Table~\ref{tab:markov} tests the Markov restriction $\gamma=0$ in equation~(\ref{eq:mnl}). The history terms are jointly significant for every origin state, with Wald statistics between about 2,900 and 16,500. The test is not only a product of sample size: adding history improves held-out log-loss over the static chain to 6.8\% (current), 8.0\% (30 days), 6.1\% (60 days) and 7.7\% (90+), against 2.1--4.5\% for the first version of the model, which had no history terms and was fitted on the crisis vintages only (Section~\ref{sec:validation}). Delinquency history is worth about as much as everything the macroeconomic variables and loan characteristics add over the static chain.
+
+\begin{table}[tbp]\centering
+\caption{Joint Test of the Markov Assumption}\label{tab:markov}
+\footnotesize\input{tables/T3_markov.tex}
+\tablenote{The table reports joint Wald tests that the history coefficients $\gamma_{od}$ in equation~(\ref{eq:mnl}) are zero for every destination. For delinquent origins the history terms are four time-in-state indicators and a prior-90+ flag; for current loans only the prior-90+ flag. The Wald statistic uses loan-clustered covariance. Fitting rows are loan-months in the fitting sample (current-origin rows sampled 1 in 4).}
+\end{table}
+
+\section{Fit and validation}\label{sec:validation}
+\subsection{In time: the macro variables explain the vintages}
+Figure~\ref{fig:vintage} compares 18-year cumulative default for the crisis vintages with each model's projection from origination, driven by the actual macro history. The macro-conditioned model reproduces the ranking 2007 > 2006 > 2005 > 2008 and each level within 0.8 percentage points, with no vintage effects. The static chain cannot separate vintages at all. It also gets the timing wrong: because its single matrix is dominated by seasoned crisis-era loans, it predicts first-year default of 0.20\% for every vintage, against 0.02--0.09\% actual.
+
+\begin{figure}[tbp]\centering
+\caption{Cumulative Default by Vintage: Actual and Projected}\label{fig:vintage}
+\includegraphics{figures/F3_vintage_fit.pdf}
+\tablenote{The figure shows the share of each vintage's loans that defaulted within 18 years of first payment, actual and projected from origination. The macro-conditioned model uses each loan's characteristics and the realized state macro path. The static Markov chain uses one transition matrix for all loans and months.}
+\end{figure}
+
+Table~\ref{tab:logloss} reports log-loss. In time, on loans held out of the fit, the logit improves on the static chain by 6--8\% for every origin. A gradient-boosted classifier with the same covariates and history terms is slightly better in time, by 0.1--1.8\%.
+
+\begin{table}[tbp]\centering
+\caption{Log-Loss of Monthly Transitions}\label{tab:logloss}
+\footnotesize\input{tables/T2_logloss.tex}
+\tablenote{The table reports the mean log-loss of next-month states, by origin state. Static: one transition matrix estimated on the fitting sample. Logit: equation~(\ref{eq:mnl}). GBM: a histogram gradient-boosted classifier per origin with the same covariates and fitting rows. Gain is the percentage reduction in log-loss relative to the static chain. Panel A uses the 20\% of loans held out of the fit; Panel B uses all loans in January 2022 to June 2026, after the fitting window.}
+\end{table}
+
+\subsection{Out of time: what broke, and what we changed}
+The out-of-time window, January 2022 to June 2026, is a hard test: rates rose from historic lows, which never happened in the fitting data, and most surviving loans were nine years old or more. The first version of the model, fitted on the crisis vintages alone without history terms, failed it in two ways. It overstated the lifetime default of the 2012--13 vintages about 2.5-fold, because it had no way to learn that post-crisis underwriting was tighter on things the covariates do not see, such as income documentation. And it prepaid seasoned loans far too slowly: for the January 2022 book it projected 16.6\% cumulative prepayment by June 2026 against 37.2\% actual. The training data had taught it that old loans which had not refinanced never would, a burnout effect learned from crisis survivors and then applied to healthy post-crisis loans.
+
+We made three changes, in this order, and evaluated each on the out-of-time window: (i) the history terms and a refit on all vintages through 2019 with a post-crisis dummy, which brought post-crisis lifetime default from 2.5 to about 1.5 times actual; (ii) the age cap at 96 months, which raised projected prepayment to 20.2\%; and (iii) the turnover floor, which raised it to 36.1\%. We therefore evaluated four specifications on this window. Because the window was used to decide that prepayment needed fixing, it no longer judges the prepayment fixes independently, although the floor's value is measured on 2015--19 data only.
+
+Figure~\ref{fig:oot} and Table~\ref{tab:validation} report the final model out of time. Log-loss beats the static chain for every origin, by 3.4\% to 10.2\%, and the logit edges the gradient-boosted model for three of four origins. The model ranks loans well: among loans current each January, the AUC for becoming 90+ days late within 12 months is 0.79--0.81 in each year, and the predicted one-year rate of 0.37\% is close to the 0.41\% actual. Calibration of individual flows is weaker. The model under-predicts the flow from current to 30 days late in every year, by a factor of 1.4 to 1.8 (1.65 overall), so it projects about half the actual delinquent share, and it over-predicts the flow from 90+ days late to default (ratio 0.62), because post-crisis servicing and the foreclosure moratoria slowed disposition. The two errors offset: cumulative default for the January 2022 book is 0.59\% projected against 0.45\% actual, while the static chain projects 3.1\%.
+
+\begin{figure}[tbp]\centering
+\caption{Out of Time: The January 2022 Book Projected to June 2026}\label{fig:oot}
+\includegraphics{figures/F4_out_of_time.pdf}
+\tablenote{The figure shows the share of loans active in January 2022 that are 30 or more days late, prepaid or defaulted at each later date, actual and projected with the realized macro path. All models are fitted on months up to December 2019. The prepayment fixes in Section~\ref{sec:validation} were chosen after seeing this window, so the middle panel is not an independent test.}
+\end{figure}
+
+\begin{table}[tbp]\centering
+\caption{Out-of-Time Calibration and Discrimination}\label{tab:validation}
+\footnotesize\input{tables/T4_validation.tex}
+\tablenote{Panel A reports, for each monthly transition, the number of events, the actual rate, and the ratio of the actual to the mean predicted rate for the logit and the gradient-boosted model (GBM), over January 2022 to June 2026. A ratio above one means the model under-predicts. Panel B reports the area under the ROC curve (AUC) for the event that a loan current in January of each year is 90+ days late or defaulted within 12 months; prepaid loans are non-events. Events and the actual rate refer to that 12-month event. The score is the model's projected 12-month probability.}
+\end{table}
+
+\section{Stress test and expected credit loss}\label{sec:ecl}
+The portfolio is every sample loan still current or delinquent in December 2025: 25,526 loans with \$2.41 billion of unpaid balance, of which \$2.03 billion is from the 2012--13 vintages. Table~\ref{tab:ecl} and Figure~\ref{fig:ecl} report the results.
+
+\begin{table}[tbp]\centering
+\caption{Default Probability, Loss Given Default and Expected Credit Loss by Scenario}\label{tab:ecl}
+\footnotesize\input{tables/T5_ecl.tex}
+\tablenote{The table reports balance-weighted default probabilities (PD), PD-weighted loss given default (LGD) and expected credit loss (ECL) for the 25,526 loans current or delinquent in December 2025, projected under the Federal Reserve's 2026 scenarios. Default at disposition is the first REO acquisition or loss-generating disposition; first 90+ treats the first 90-day delinquency as default. IFRS~9 ECL uses a 12-month horizon for current loans and lifetime for delinquent loans, discounted at the note rate; CECL ECL is lifetime and undiscounted for all loans. The overlay multiplies default probabilities by 1.079, the ratio of actual to projected lifetime default for the 2006--07 vintages.}
+\end{table}
+
+Three results stand out. First, stress hits lifetime loss much harder than 12-month loss. Lifetime expected loss rises 2.4-fold, from \$4.9 million to \$11.9 million, while the 12-month IFRS~9 allowance rises 1.5-fold, from \$1.8 million to \$2.9 million, and the 12-month default probability barely moves (0.12\% to 0.14\%). The 12-month probability of a first 90-day delinquency does move, from 1.5\% to 2.4\%: stressed loans become seriously delinquent within the year but reach default later. An allowance that keeps current loans in Stage~1 therefore understates the stress until loans migrate to Stage~2, a migration our delinquency-based staging captures only once a payment is missed.
+
+Second, the existing delinquent loans dominate the baseline allowance. The 144 loans already 90+ days late hold 0.6\% of the balance but 70\% of the baseline IFRS~9 allowance (\$1.30 million of \$1.84 million). This share depends on the history terms: most of these loans have been 90+ days late for many months, which raises their modelled default rate.
+
+Third, the surviving crisis-era loans are riskier per dollar than the post-crisis loans: their baseline lifetime loss is 0.56\% of balance against 0.13\%. Loss given default averages 40\% in the baseline and rises to 43\% under stress as house prices fall. Mortgage insurance matters for this calculation: without controlling for it, loss severity looks flat in loan-to-value because high loan-to-value loans carry insurance; with it, severity rises from 49\% at loan-to-value below 60\% to 64\% above 100\% for uninsured loans. The overlay adds about 8\% to the severely adverse numbers.
+
+\begin{figure}[tbp]\centering
+\caption{Expected Credit Loss by IFRS 9 Stage and Scenario}\label{fig:ecl}
+\includegraphics{figures/F5_ecl_by_stage.pdf}
+\tablenote{The figure shows expected credit loss in millions of dollars by IFRS~9 stage (Stage~1 current, Stage~2 30--60 days late, Stage~3 90+ days late) for the December 2025 book. The left panel uses IFRS~9 horizons (12 months for Stage~1, lifetime otherwise, discounted); the right panel uses CECL (lifetime, undiscounted, all loans). See Table~\ref{tab:ecl}.}
+\end{figure}
+
+\section{Limitations}
+Four limitations bound the results. First, the out-of-time biases in Section~\ref{sec:validation} do not cancel by construction; if post-crisis disposition speeds up again, lifetime default will rise. Second, we do not model COVID forbearance, so 2020--21 is excluded from the out-of-time window rather than explained. Third, the loss-severity model explains little of the variation in severity ($R^2=0.07$), and exposure ignores the fact that delinquent loans stop amortizing, which slightly understates exposure for delinquent loans. Fourth, staging uses delinquency only, without a significant-increase-in-credit-risk test against origination default probability, and scenarios are reported separately rather than probability-weighted, because the weights are a bank's choice. The data are Freddie Mac's public sample, so the book is a random sample of conforming fixed-rate loans, not a bank's portfolio.
+
+\section{Conclusion}
+We asked whether the Markov assumption behind roll-rate models of mortgage credit risk is good enough for loss estimates. It is not: how long a loan has been delinquent changes its next move by a factor of six, and modelling that history changes where a bank's allowance sits. A macro-conditioned roll-rate model with history terms explains the vintage pattern of the crisis without vintage effects, ranks loans well out of time, and shows that a severe recession would more than double lifetime losses while 12-month losses lag. More broadly, the exercise shows that out-of-time validation in a new rate regime catches failures, here in prepayment, that a backtest on the crisis cannot.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

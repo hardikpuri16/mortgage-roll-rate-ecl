@@ -1,0 +1,19 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Origin state & Rows & \multicolumn{2}{c}{Log-loss} & \multicolumn{2}{c}{Gain over static (\%)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+ & & Static & Logit & Logit & GBM \\
+\midrule
+\multicolumn{6}{l}{\textit{Panel A: in time (held-out 20\% of loans, months to December 2019)}} \\
+\quad Current & 855,725 & 0.1201 & 0.1119 & 6.8 & 8.4 \\
+\quad 30 days late & 65,870 & 1.0794 & 0.9928 & 8.0 & 8.3 \\
+\quad 60 days late & 21,921 & 1.3029 & 1.2230 & 6.1 & 6.2 \\
+\quad 90+ days late & 84,053 & 0.4367 & 0.4030 & 7.7 & 8.2 \\
+\midrule
+\multicolumn{6}{l}{\textit{Panel B: out of time (all loans, January 2022 to June 2026)}} \\
+\quad Current & 410,790 & 0.0893 & 0.0863 & 3.4 & 3.2 \\
+\quad 30 days late & 19,388 & 1.0955 & 0.9842 & 10.2 & 9.6 \\
+\quad 60 days late & 4,877 & 1.4345 & 1.3513 & 5.8 & 7.1 \\
+\quad 90+ days late & 14,725 & 0.6237 & 0.5608 & 10.1 & 9.0 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,80 @@
+# Finance working-paper figure style for matplotlib (research-paper-writing skill).
+# Layout follows the measured look of Huber, Huber, Shan & Zhu (2026): left/bottom axes only, no grid, grey tick
+# labels, legend below, navy/teal/orange colours. Fonts follow the paper, not the reference: chart text is in the
+# paper's body font, so the figure reads as part of the page. Set font.serif to the body font before plotting:
+#   LaTeX with lmodern (Computer Modern look): register Latin Modern from the TeX installation, e.g.
+#     path = subprocess.run(["kpsewhich", "lmroman10-regular.otf"], capture_output=True, text=True).stdout.strip()
+#     matplotlib.font_manager.fontManager.addfont(path); plt.rcParams["font.serif"] = ["Latin Modern Roman"]
+#   Word or newtx/Times: plt.rcParams.update({"font.serif": ["Times New Roman"], "mathtext.fontset": "stix"})
+# The canvas is drawn at print size (5.5 x 3.9 in) and included at 100%, so labels print at 10 pt and ticks and
+# legend at 9 pt, the size of table text. Use: plt.style.use("~/.claude/skills/research-paper-writing/paper.mplstyle")
+# Put the figure title and notes in the paper's caption (LaTeX/Word), not inside the image.
+
+figure.figsize      : 5.5, 3.9   # drawn at print size: included at 100%, so text prints at the sizes below
+figure.dpi          : 100
+figure.facecolor    : white
+savefig.format      : pdf
+savefig.dpi         : 300
+savefig.bbox        : tight
+savefig.pad_inches  : 0.05
+savefig.transparent : False
+
+# Fonts: the paper's body font (serif); see the header for setting Latin Modern or Times New Roman.
+font.family         : serif     # the paper's body font; s59 sets Latin Modern (PDF) or Times New Roman (Word)
+font.serif          : Latin Modern Roman, Times New Roman, DejaVu Serif
+font.size           : 10
+axes.titlesize      : 10
+axes.titleweight    : normal
+axes.labelsize      : 10
+axes.labelcolor     : black
+xtick.labelsize     : 9
+ytick.labelsize     : 9
+legend.fontsize     : 9
+mathtext.fontset    : cm
+pdf.fonttype        : 42   # embed TrueType: journals reject Type 3 fonts
+ps.fonttype         : 42
+
+# theme_classic: left and bottom axis lines only, no grid, no panel border.
+axes.spines.top     : False
+axes.spines.right   : False
+axes.linewidth      : 0.8
+axes.edgecolor      : black
+axes.grid           : False
+axes.facecolor      : white
+axes.axisbelow      : True
+axes.xmargin        : 0.03
+axes.ymargin        : 0.05
+axes.unicode_minus  : True   # true minus sign
+
+# Ticks: short, outward, grey30 labels (ggplot default #4D4D4D), black tick marks.
+xtick.direction     : out
+ytick.direction     : out
+xtick.major.size    : 3
+ytick.major.size    : 3
+xtick.major.width   : 0.8
+ytick.major.width   : 0.8
+xtick.color         : 333333
+ytick.color         : 333333
+xtick.labelcolor    : 4D4D4D
+ytick.labelcolor    : 4D4D4D
+xtick.minor.visible : False
+ytick.minor.visible : False
+
+# Lines and markers: about 2.1 pt lines with small points, as in Huber et al.'s line charts.
+lines.linewidth     : 1.5
+lines.markersize    : 2.8
+lines.dash_capstyle : butt
+lines.dashed_pattern: 4, 4
+errorbar.capsize    : 4
+patch.linewidth     : 0
+
+# Colours: navy, teal, orange, then dark red, purple and grey. They stay distinct in grayscale when paired with different line styles.
+axes.prop_cycle     : cycler('color', ['00008B', '1B9E77', 'FF7F0E', 'B2182B', '6A3D9A', '7F7F7F'])
+image.cmap          : Greys
+
+# Legend: below the plot, no frame, no title. Place it with fig.legend(loc="lower center", ncol=k) or ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=k).
+legend.frameon      : False
+legend.loc          : best
+legend.handlelength : 2.0
+legend.columnspacing: 1.2
+legend.borderaxespad: 0.3
